@@ -175,7 +175,7 @@ add(
     ["**v2 (chosen, deployed)**", "Tiny smoke removed, crop resize, 50 epochs", "**73 %**", "**69 %**", "14 %"],
     ["v3", "MobileNetV2 0.35 (loses accuracy in int8)", "66 %", "53 %", "11 %"],
   ], [1400, 3826, 1200, 1300, 1300], { fontSize: 17 }),
-  P("Per-frame results on the interim test set; voting and fusion lower false alarms further. The v2 model is about 300 kB; the camera firmware uses 40 % of flash and 20 % of static RAM (compiled; not yet measured on the board). Threshold sweep: 0.60 → 79 % recall / 23 % false alarms, 0.70 → 69 % / 14 %, 0.80 → 56 % / 7 %."),
+  P("Per-frame results on the interim test set; voting and fusion lower false alarms further. The v2 model is about 300 kB; the camera firmware uses 41 % of flash and 20 % of static RAM (compiled; not yet measured on the board). Threshold sweep: 0.60 → 79 % recall / 23 % false alarms, 0.70 → 69 % / 14 %, 0.80 → 56 % / 7 %."),
 );
 
 add(

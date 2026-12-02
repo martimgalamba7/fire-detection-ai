@@ -3,7 +3,7 @@
  * Fire Detection System - camera node (AI part)
  *
  * What it does (FR01-FR05):
- *   1. Waits in standby (Wi-Fi/Bluetooth off, 80 MHz) for "CAPTURE\n" from the MKR.
+ *   1. Waits in standby (Wi-Fi/Bluetooth off, 80 MHz) for "CAPTURE" from the MKR.
  *   2. Takes NUM_FRAMES pictures and classifies each one (fire / smoke / normal).
  *   3. Votes over the frames and answers "RESULT,<label>,<conf>,<k>/<n>\n".
  *      Only text leaves the camera, never the image.
@@ -197,7 +197,6 @@ void handleCommand(char *cmd) {
   if (!verifyAndStrip(cmd)) { sendLine("ERROR,bad_checksum"); return; }
   if (strcmp(cmd, "CAPTURE") == 0)      handleCapture();
   else if (strcmp(cmd, "PING") == 0)    sendLine("PONG");
-  else if (strlen(cmd) == 0)            return;   // empty line: ignore
   else                                  sendLine("ERROR,unknown_command");
 }
 

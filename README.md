@@ -31,7 +31,7 @@ Only a label, a confidence and a vote count leave the camera, never the image.
 |------|-------|
 | Dataset tools, upload to Edge Impulse | ✅ done, tested |
 | Model v2 (MobileNetV1 0.25, 96x96 RGB, int8) | ✅ trained, evaluated on the laptop |
-| Camera firmware with the real model | ✅ compiles for the ESP32-CAM (40% flash, 20% RAM) |
+| Camera firmware with the real model | ✅ compiles for the ESP32-CAM (41% flash, 20% RAM) |
 | MKR fusion library | ✅ compiles for the MKR WAN 1300, 53 unit tests pass on the laptop |
 | Test on the real hardware, own camera images | ⏳ next step |
 
@@ -42,14 +42,14 @@ Interim test set: 575 held-out D-Fire images. A test set with own ESP32-CAM imag
 | Version | Change | Accuracy | Hazard recall @0.70 | False alarms @0.70 |
 |---------|--------|----------|---------------------|--------------------|
 | v1 | first try, all D-Fire images | 58% | 46% | 8% |
-| **v2** | tiny smoke removed, resize matches the camera | **74%** | **69%** | 13% |
+| **v2** | tiny smoke removed, resize matches the camera | **73%** | **69%** | 14% |
 | v3 | MobileNetV2 0.35 | 66% | 53% | 11% |
 
 v3 is better in float32, but loses a lot in int8 quantisation and is slower, so **v2 is used**.
 These are per-frame numbers. On the node, 2-of-3 frame voting and the gas+camera fusion cut false
 alarms further. Details: [docs/model-card.md](docs/model-card.md).
 
-![Confusion matrix model v2](evaluation/out/confusion_matrix_v2_nothreshold.png)
+![Confusion matrix model v2](evaluation/out/confusion_matrix_v2b.png)
 
 ## How it works
 
@@ -143,7 +143,8 @@ python dataset_tools/upload_edge_impulse.py data/processed     # needs EI_API_KE
 
 ### Flash the boards
 
-Step-by-step bring-up, wiring and troubleshooting: **[docs/hardware-setup.md](docs/hardware-setup.md)**.
+**Testing on the prototype: [docs/test-day-guide.md](docs/test-day-guide.md)** (checklist with expected output).
+Full bring-up and dataset collection: [docs/hardware-setup.md](docs/hardware-setup.md).
 
 Install the Edge Impulse library once:
 

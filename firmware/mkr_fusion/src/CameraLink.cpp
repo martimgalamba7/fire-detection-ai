@@ -41,7 +41,11 @@ bool CameraLink::requestCapture() {
   return true;
 }
 
-void CameraLink::sendPing() { sendCommand("PING"); }
+// Clears the ready flag; it is set again when the camera answers PONG.
+void CameraLink::sendPing() {
+  _ready = false;
+  sendCommand("PING");
+}
 
 void CameraLink::poll() {
   while (_port.available()) {

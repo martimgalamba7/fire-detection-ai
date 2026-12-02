@@ -6,7 +6,7 @@
  *   g  = toggle simulated gas anomaly
  *   f  = toggle simulated flame
  *   p  = ping the camera
- * Use the camera in USE_MOCK_MODEL mode to test before the model exists.
+ * Set USE_MOCK_MODEL 1 on the camera to test the link without the real model.
  */
 #include <FireFusion.h>
 
@@ -19,6 +19,7 @@ unsigned long lastHeartbeat = 0;
 // --------------------------------------------------------------------------
 
 bool simGas = false, simFlame = false;
+unsigned long pingSentAt = 0;   // 0 = no ping waiting for an answer
 
 void sendLora(const uint8_t *buf, uint8_t len) {
   // TODO (Csaba): replace with the real LoRaWAN send, e.g.
@@ -58,7 +59,16 @@ void loop() {
     char c = Serial.read();
     if (c == 'g') { simGas = !simGas;     Serial.println(simGas ? "gas ON" : "gas OFF"); }
     if (c == 'f') { simFlame = !simFlame; Serial.println(simFlame ? "flame ON" : "flame OFF"); }
-    if (c == 'p') camera.sendPing();
+    if (c == 'p') { camera.sendPing(); pingSentAt = millis(); }
+  }
+
+  // Report the answer to 'p' (the camera answers PONG within a few ms).
+  if (pingSentAt && camera.cameraReady()) {
+    Serial.println("PONG: camera link OK");
+    pingSentAt = 0;
+  } else if (pingSentAt && millis() - pingSentAt > 2000) {
+    Serial.println("no PONG: check TX/RX wiring and common GND");
+    pingSentAt = 0;
   }
 
   // ---- [copy] in Csaba's loop(): gasAnomaly from his thresholds, flame from D0

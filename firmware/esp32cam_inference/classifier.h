@@ -50,11 +50,8 @@ inline ClassifyStatus classifyFrame(camera_fb_t *fb, FrameScores &out) {
 
 #else
 // ===========================================================================
-// REAL MODEL: Edge Impulse Arduino library.
-// TODO: replace the include below with the header of the exported library
-//       (Edge Impulse > Deployment > Arduino library, then
-//        "Sketch > Include Library > Add .ZIP Library").
-//       The header is named <project-name>_inferencing.h
+// REAL MODEL: Edge Impulse Arduino library (models/ei_arduino_library_v2.zip).
+// After a retrain, install the new zip and change the include if the name differs.
 // ===========================================================================
 #include <Challenge3_PassionChallenge_FireDetectionSystem_inferencing.h>   // Edge Impulse export (model v2)
 #include "edge-impulse-sdk/dsp/image/image.hpp"

@@ -92,7 +92,7 @@ Confusion matrix: [`evaluation/out/confusion_matrix_v2b.png`](../evaluation/out/
 |------|-------|
 | Inference time per frame | TODO ms (measure on the board; printed by the sketch) |
 | Total `CAPTURE` → `RESULT` (3 frames) | TODO ms (`capture took ... ms` on the serial monitor) |
-| RAM / flash used | whole sketch: 1.29 MB flash (40%), 67 kB static RAM (20%); image buffers in PSRAM |
+| RAM / flash used | whole sketch: 1.31 MB flash (41%), 67 kB static RAM (20%); image buffers in PSRAM |
 | Current during inference | TODO mA (R19, measure with a multimeter) |
 
 ## Decision settings
