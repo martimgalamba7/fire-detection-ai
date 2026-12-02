@@ -1,0 +1,357 @@
+===============================================================================
+ FIRE DETECTION SYSTEM - TEST GUIDE: AI PART ON THE REAL HARDWARE
+ ESP32-CAM classifier + MKR WAN 1300 fusion logic
+ Repository: https://github.com/martimgalamba7/fire-detection-ai
+===============================================================================
+
+Work through the steps in order. Each step checks one part before the next one
+is added. If a step fails, stop there, check section 7 (Troubleshooting) and
+send the serial output to Martim.
+
+Time needed: about 2 hours.
+
+  Step  What                      Pass when
+  ----  ------------------------  ----------------------------------------
+  1     Install the software      Both sketches compile
+  2     Flash the camera          "READY*4B" on the serial monitor
+  3     Test the model            "RESULT,..." lines with sensible labels
+  4     Wire camera <-> MKR       Key "p" prints "PONG: camera link OK"
+  5     Test the fusion logic     Scenarios A-F give the expected state
+  6     Record the results        Logs + results table sent to Martim
+
+Every command is given for macOS (Terminal) and Windows (PowerShell).
+Run all commands from inside the "fire-detection-ai" folder.
+
+
+-------------------------------------------------------------------------------
+ 0. WHAT TO BRING
+-------------------------------------------------------------------------------
+
+  - ESP32-CAM (AI-Thinker, OV2640), camera ribbon cable seated
+  - USB-serial adapter (CP2104 or similar) + 4 jumper wires (to program the
+    ESP32-CAM, which has no USB port)
+  - 1 extra jumper wire for IO0 -> GND (download mode)
+  - Arduino MKR WAN 1300 + micro-USB DATA cable (not a charge-only cable)
+  - 3 jumper wires for the camera <-> MKR link (TX, RX, GND)
+  - Stable 5 V supply (>= 500 mA) for the ESP32-CAM
+  - Laptop (macOS or Windows)
+  - Test material: a phone/laptop with a wildfire video; incense or a candle
+    (outdoors or by an open window, water nearby)
+
+
+-------------------------------------------------------------------------------
+ 1. INSTALL THE SOFTWARE (ONCE)
+-------------------------------------------------------------------------------
+
+1.1 Install git and arduino-cli
+
+  macOS:
+    brew install git arduino-cli
+
+  Windows:
+    winget install Git.Git
+    winget install ArduinoSA.CLI
+    (close and reopen PowerShell afterwards)
+
+  Windows only: install the USB driver for the adapter
+  ("CP210x Universal Windows Driver" from silabs.com) if the adapter does not
+  show up as a COM port. macOS needs no driver.
+
+1.2 Download the repository
+
+  macOS and Windows:
+    git clone https://github.com/martimgalamba7/fire-detection-ai.git
+    cd fire-detection-ai
+
+1.3 Install the boards and the model library
+
+  macOS and Windows (same commands):
+    arduino-cli config init --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    arduino-cli core update-index
+    arduino-cli core install esp32:esp32 arduino:samd
+    arduino-cli config set library.enable_unsafe_install true
+    arduino-cli lib install --zip-path models/ei_arduino_library_v2.zip
+
+  (If "config init" says the file already exists, add --overwrite.)
+  Tested with esp32 core 3.3.12 and SAMD core 1.8.14.
+
+1.4 Check that everything compiles
+
+  macOS and Windows:
+    arduino-cli compile --fqbn esp32:esp32:esp32cam firmware/esp32cam_inference
+    arduino-cli compile --fqbn arduino:samd:mkrwan1300 --library firmware/mkr_fusion firmware/mkr_fusion/examples/fusion_demo
+
+  Expected: "Sketch uses ... (41%)" for the camera and "(13%)" for the MKR.
+  The first camera build takes several minutes (model library).
+
+  Using the Arduino IDE instead of the command line?
+    - Boards Manager: install "esp32 by Espressif" and "Arduino SAMD Boards".
+    - Sketch > Include Library > Add .ZIP Library: models/ei_arduino_library_v2.zip
+    - Copy the folder firmware/mkr_fusion into the Arduino libraries folder and
+      rename it to FireFusion:
+        macOS:   ~/Documents/Arduino/libraries/FireFusion
+        Windows: Documents\Arduino\libraries\FireFusion
+    - Board for the camera: "AI Thinker ESP32-CAM".
+      Board for the MKR:    "Arduino MKR WAN 1300".
+
+
+-------------------------------------------------------------------------------
+ 2. FLASH THE CAMERA
+-------------------------------------------------------------------------------
+
+2.1 Connect the USB-serial adapter
+
+  USB-serial adapter    ESP32-CAM
+  ------------------    ---------
+  5V                    5V
+  GND                   GND
+  TXD                   U0R
+  RXD                   U0T
+
+  Plus one jumper wire IO0 -> GND (download mode).
+
+2.2 Find the port
+
+  macOS and Windows:
+    arduino-cli board list
+
+  macOS:   looks like /dev/cu.usbserial-0001 or /dev/cu.SLAB_USBtoUART
+  Windows: looks like COM3, COM4, ...
+  Below, this port is written as <cam-port>.
+
+2.3 Upload
+
+  1. IO0 jumper fitted -> unplug and replug the USB adapter.
+  2. Upload:
+
+     macOS:
+       arduino-cli upload --fqbn esp32:esp32:esp32cam -p /dev/cu.usbserial-XXXX firmware/esp32cam_inference
+     Windows:
+       arduino-cli upload --fqbn esp32:esp32:esp32cam -p COM3 firmware/esp32cam_inference
+
+  3. REMOVE the IO0 jumper, unplug and replug. The new firmware now runs.
+
+2.4 Check the boot
+
+  macOS:
+    arduino-cli monitor -p /dev/cu.usbserial-XXXX -c baudrate=115200
+  Windows:
+    arduino-cli monitor -p COM3 -c baudrate=115200
+
+  (Arduino IDE: Serial Monitor, 115200 baud, line ending "Newline".)
+  Stop the monitor with Ctrl+C. Press RST on the ESP32-CAM if nothing appears.
+
+  Expected:
+    [dbg] model: Edge Impulse
+    READY*4B
+
+  "ERROR,camera_init" means the camera did not start: power off and reseat
+  the ribbon cable.
+
+
+-------------------------------------------------------------------------------
+ 3. TEST THE MODEL ON THE CAMERA
+-------------------------------------------------------------------------------
+
+In the same serial monitor, type CAPTURE and press Enter. Expected (numbers
+will differ):
+
+    [dbg] frame 1: fire=0.02 smoke=0.10 normal=0.88
+    [dbg] frame 2: fire=0.03 smoke=0.08 normal=0.89
+    [dbg] frame 3: fire=0.02 smoke=0.11 normal=0.87
+    RESULT,normal,0.88,3/3*07
+    [dbg] capture took 1234 ms
+
+How to read it:
+  - RESULT,<label>,<confidence>,<k>/<n>
+      label       smoke, fire or normal, after voting over 3 frames
+      confidence  average score of that label (0 to 1)
+      k/n         how many of the n frames agree
+    The camera only says smoke/fire when at least 2 of 3 frames score >= 0.70.
+  - "*07" is a checksum against corrupted data; ignore it when reading.
+  - "capture took" is the total time for 3 frames. WRITE IT DOWN (NFR02).
+  - Typing PING gives PONG*16 (link check).
+
+Run CAPTURE about 5 times per case and fill in the table in step 6:
+
+  Point the camera at                                 Expected
+  --------------------------------------------------  ---------------------
+  A wall, the room, trees, the sky                    normal
+  Wildfire video full-screen on a phone (~30 cm)      fire or smoke
+  Incense, candle or lighter (outdoors, water near)   smoke or fire
+  Steam from a kettle, or a vape cloud                ideally normal (hard)
+
+Notes:
+  - The model was trained on public photos, not yet on images from this
+    camera, so some mistakes are expected. Just record them.
+  - The model looks at the CENTRE SQUARE of the image. Keep the subject in
+    the middle.
+
+Optional - test without the real model: set USE_MOCK_MODEL to 1 in
+firmware/esp32cam_inference/config.h and upload again. The camera then
+returns fake results (smoke, fire, normal, borderline in turn). Useful to test
+steps 4-5 if the model gives problems. Set it back to 0 afterwards.
+
+
+-------------------------------------------------------------------------------
+ 4. WIRE THE CAMERA TO THE MKR
+-------------------------------------------------------------------------------
+
+POWER EVERYTHING OFF FIRST.
+
+  ESP32-CAM              direction    MKR WAN 1300
+  ---------------------  ---------    ------------------
+  GPIO14 (camera TX)        -->       D7 (MKR RX)
+  GPIO13 (camera RX)        <--       D6 (MKR TX)
+  GND                       ---       GND   (MANDATORY common ground)
+
+  - TX goes to RX and RX to TX (crossed).
+  - Both boards use 3.3 V logic: no level shifter needed.
+  - Power the ESP32-CAM from the 5 V supply or the USB-serial adapter, NOT
+    from the MKR 5V pin.
+  - The USB-serial adapter can stay on the camera (other pins) to keep seeing
+    the camera's debug output.
+  - D6 is also the MKR's on-board LED: it glows while the link is idle. This
+    is normal.
+  - Do not use D0/D1 (flame sensor), D2/D3 (sensors), D4/D5 (LoRa module),
+    D8-D14 (SPI, I2C, Serial1).
+
+4.1 Flash the MKR
+
+  Connect the MKR with USB (no jumper needed) and find its port with
+  "arduino-cli board list" (<mkr-port>).
+
+  macOS:
+    arduino-cli upload --fqbn arduino:samd:mkrwan1300 -p /dev/cu.usbmodemXXXX --library firmware/mkr_fusion firmware/mkr_fusion/examples/fusion_demo
+  Windows:
+    arduino-cli upload --fqbn arduino:samd:mkrwan1300 -p COM5 --library firmware/mkr_fusion firmware/mkr_fusion/examples/fusion_demo
+
+  If the upload fails: DOUBLE-TAP the MKR reset button (LED pulses), run
+  "arduino-cli board list" again (the port can change) and retry.
+
+4.2 Check the link
+
+  macOS:
+    arduino-cli monitor -p /dev/cu.usbmodemXXXX -c baudrate=115200
+  Windows:
+    arduino-cli monitor -p COM5 -c baudrate=115200
+
+  Expected: "fusion_demo ready: g=gas, f=flame, p=ping".
+  Type p and press Enter:
+    "PONG: camera link OK"                         -> link works, go to step 5
+    "no PONG: check TX/RX wiring and common GND"   -> see section 7
+
+
+-------------------------------------------------------------------------------
+ 5. TEST THE FUSION LOGIC
+-------------------------------------------------------------------------------
+
+The fusion_demo sketch simulates the sensors with keys (key + Enter):
+
+  g   toggle simulated GAS ANOMALY (this is what wakes the camera)
+  f   toggle simulated FLAME SENSOR
+  p   ping the camera
+
+Every state change prints a log line and the LoRa message the node would send:
+
+  FUSION,<ms>,<event>,<state>,<reason>,<camera label>,<confidence>,<votes>,<gas>,<flame>
+  LORA,<12 bytes in hex>
+
+Decision rule in one sentence: gas wakes the camera; camera smoke/fire or the
+flame sensor gives an immediate alarm; otherwise wait 30 s and alarm only if
+the gas is still there.
+
+Between tests, turn gas and flame off and wait 60 s until the log shows
+CLEARED.
+
+  #  Do                              Camera at   Expected
+  -  ------------------------------  ----------  -----------------------------
+  A  g                               fire video  TRIGGER, then ALARM, reason
+                                                 CAMERA
+  B  f, then g                       wall        ALARM, reason FLAME (night)
+  C  g                               wall        SUSPECT; camera asked again
+                                                 after 30 s
+  D  after C, leave gas on           wall        after 30 s: ALARM, reason
+                                                 GAS_PERSIST
+  E  after C, g again (gas off)      wall        at the 30 s re-check:
+     within 30 s                                 CLEARED, back to IDLE
+  F  unplug the camera TX wire, g    -           after 15 s camera "timeout",
+                                                 then SUSPECT (never hangs)
+
+
+-------------------------------------------------------------------------------
+ 6. RECORD THE RESULTS
+-------------------------------------------------------------------------------
+
+Save the MKR output to a file (one file per test run). Stop with Ctrl+C.
+
+  macOS:
+    mkdir -p logs
+    arduino-cli monitor -p /dev/cu.usbmodemXXXX -c baudrate=115200 | tee logs/test-day-1.txt
+  Windows:
+    mkdir logs
+    arduino-cli monitor -p COM5 -c baudrate=115200 | Tee-Object -FilePath logs\test-day-1.txt
+
+Fill in this table and send it with the log files (and photos of the wiring)
+to Martim:
+
+  Measurement                                                 Value
+  ----------------------------------------------------------  ----------
+  "capture took" (ms), average of 5
+  Normal scene: results out of 5 (normal / smoke / fire)
+  Fire video: results out of 5
+  Real smoke (incense/candle): results out of 5
+  Steam / vape: results out of 5
+  Fusion scenarios A-F: pass / fail each
+  Current during CAPTURE (mA, multimeter in 5 V line, optional)
+  Anything unexpected (copy the serial lines)
+
+
+-------------------------------------------------------------------------------
+ 7. TROUBLESHOOTING
+-------------------------------------------------------------------------------
+
+  Symptom                              Fix
+  -----------------------------------  ----------------------------------------
+  "Failed to connect to ESP32"         Not in download mode: IO0 -> GND,
+                                       replug, THEN upload
+  No output after upload               IO0 jumper still on: remove it, replug
+                                       or press RST
+  "Brownout detector was triggered"    Not enough power: better USB cable or
+                                       the 5 V supply
+  "ERROR,camera_init"                  Ribbon cable loose: power off, reseat,
+                                       close the latch
+  Garbage characters                   Wrong baud: use 115200 everywhere
+  Typing CAPTURE does nothing          Monitor sends no line ending: use
+                                       "Newline" (Arduino IDE)
+  "no PONG" / camera always "timeout"  TX/RX not crossed or no common GND:
+                                       GPIO14 -> D7, D6 -> GPIO13, GND-GND
+  MKR shows "bad_checksum"             Noisy wires: shorter wires, common GND
+  MKR upload fails                     Port changed: double-tap reset,
+                                       "arduino-cli board list", retry
+  Port not listed (Windows)            Install the CP210x driver (step 1.1)
+                                       or use a data USB cable
+  "..._inferencing.h: No such file"    Model library missing: step 1.3
+  Camera says "normal" for everything  Subject in the centre and closer; note
+                                       it in the results table
+
+
+-------------------------------------------------------------------------------
+ 8. WHERE THE SETTINGS ARE
+-------------------------------------------------------------------------------
+
+  Setting                                  File                        Default
+  ---------------------------------------  --------------------------  ---------
+  Frames per capture, votes, threshold     firmware/esp32cam_inference/config.h
+                                                                       3, 2, 0.70
+  Camera UART pins (camera side)           .../esp32cam_inference/config.h
+                                                                       GPIO13/14
+  Camera UART pins (MKR side)              firmware/mkr_fusion/src/CameraSerial.h
+                                                                       D6/D7
+  Re-check delay, alarm clear time,        firmware/mkr_fusion/src/FireFusion.h
+  escalate on persistent gas                                           30 s, 60 s, on
+  Camera timeout                           .../examples/fusion_demo/fusion_demo.ino
+                                                                       15 s
+
+More detail in the repository: docs/hardware-setup.md, docs/uart-protocol.md,
+docs/AI-Design-Document.pdf.

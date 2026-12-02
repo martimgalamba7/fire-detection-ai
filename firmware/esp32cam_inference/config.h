@@ -20,11 +20,11 @@
 
 // ---------------------------------------------------------------------------
 // UART link to the MKR WAN 1300 (UART2 on the free microSD pins)
-// TODO: confirm with Csaba - wiring in docs/uart-protocol.md
+// Wiring: docs/uart-protocol.md
 // ---------------------------------------------------------------------------
 #define LINK_BAUD    115200
-#define LINK_RX_PIN  13   // <- MKR D2 (TX)
-#define LINK_TX_PIN  14   // -> MKR D3 (RX)
+#define LINK_RX_PIN  13   // <- MKR D6 (TX)
+#define LINK_TX_PIN  14   // -> MKR D7 (RX)
 
 // 1 = also accept commands typed in the USB serial monitor (UART0) and
 //     answer there too. Handy for testing without the MKR.

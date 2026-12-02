@@ -180,13 +180,13 @@ Disconnect all power before wiring.
 
 | ESP32-CAM | Direction | MKR WAN 1300 |
 |-----------|:---------:|--------------|
-| GPIO14 (UART2 TX) | → | D3 (SERCOM0 RX) |
-| GPIO13 (UART2 RX) | ← | D2 (SERCOM0 TX) |
+| GPIO14 (UART2 TX) | → | D7 (SERCOM3 RX) |
+| GPIO13 (UART2 RX) | ← | D6 (SERCOM3 TX) |
 | GND | — | GND |
 
 * A **common ground is mandatory**.
 * Both boards use 3.3 V logic; no level shifter is required.
-* D2/D3 are a proposal; confirm with the sensor-firmware owner that they are free.
+* D6 also drives the on-board LED; it glows while the line is idle. This is normal.
 
 ### Power
 
@@ -243,7 +243,7 @@ The sensor firmware owner copies the parts marked `// [copy]` from
 
 Items to confirm before integration (marked `TODO: confirm with Csaba` in the code):
 
-* D2/D3 are free for the camera UART.
+* D6/D7 stay free for the camera UART.
 * The 12-byte payload layout ([architecture](architecture.md#lora-payload-r15-at-most-12-bytes)) suits the back end.
 * The active level of the flame sensor output (LOW or HIGH when a flame is detected).
 
@@ -278,6 +278,6 @@ Items to confirm before integration (marked `TODO: confirm with Csaba` in the co
 | `Brownout detector was triggered` | Insufficient supply current | Use a better USB cable or the external 5 V supply |
 | `ERROR,camera_init` | Camera ribbon cable loose | Power off, reseat the ribbon cable and close the latch |
 | Collector stuck at `Connecting to Wi-Fi....` | 5 GHz hotspot or wrong credentials | Enable 2.4 GHz compatibility; check `secrets.h` |
-| No `PONG` after `p` on the MKR | TX/RX swapped or no common ground | Check GPIO14 → D3, D2 → GPIO13 and GND |
+| No `PONG` after `p` on the MKR | TX/RX swapped or no common ground | Check GPIO14 → D7, D6 → GPIO13 and GND |
 | MKR upload fails | Port changed after reset | Double-tap reset and run `arduino-cli board list` again |
 | Results differ from laptop evaluation | Lighting or domain gap | Collect own images (Phase 2) and retrain |

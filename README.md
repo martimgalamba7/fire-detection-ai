@@ -88,8 +88,8 @@ More detail: [architecture](docs/architecture.md) · [UART protocol](docs/uart-p
 | ESP32-CAM (AI-Thinker, OV2640) | Image capture and inference |
 | Arduino MKR WAN 1300 | Sensor hub (MQ-7, MQ-9, MQ-135, MH-Z19, BME280, flame sensor), fusion, LoRaWAN |
 
-Camera link: UART at 115200 baud, 3.3 V on both sides. ESP32-CAM GPIO14 (TX) → MKR D3, MKR D2 → GPIO13 (RX),
-common GND. The MKR uses an extra UART on SERCOM0 because `Serial1` is taken by the CO2 sensor.
+Camera link: UART at 115200 baud, 3.3 V on both sides. ESP32-CAM GPIO14 (TX) → MKR D7, MKR D6 → GPIO13 (RX),
+common GND. The MKR uses an extra UART on SERCOM3 because `Serial1` is taken by the CO2 sensor.
 
 ## Getting started
 
@@ -143,7 +143,7 @@ python dataset_tools/upload_edge_impulse.py data/processed     # needs EI_API_KE
 
 ### Flash the boards
 
-**Testing on the prototype: [docs/test-day-guide.md](docs/test-day-guide.md)** (checklist with expected output).
+**Testing on the prototype: [docs/test-guide.txt](docs/test-guide.txt)** ([PDF](docs/test-guide.pdf)), macOS and Windows commands with expected output.
 Full bring-up and dataset collection: [docs/hardware-setup.md](docs/hardware-setup.md).
 
 Install the Edge Impulse library once:
@@ -172,7 +172,7 @@ Wi-Fi passwords and API keys are never committed (requirement R24). Copy `secret
 
 ## Open points
 
-* Confirm the camera UART pins (D2/D3) and the 12-byte LoRa payload layout with the sensor/LoRa team.
+* Confirm the 12-byte LoRa payload layout with the sensor/LoRa team.
 * Collect own ESP32-CAM images, retrain, and use them as the final test set.
 * Measure inference time and current on the real board.
 

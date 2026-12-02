@@ -29,12 +29,12 @@ The tables below show the messages without the `*XX` suffix.
 | Levels    | 3.3 V on both sides (no level shifter needed) |
 | Ground    | **Common GND is required** |
 
-### Wiring (proposal - `TODO: confirm with Csaba`)
+### Wiring
 
 | ESP32-CAM          | Direction | MKR WAN 1300                          |
 |--------------------|-----------|---------------------------------------|
-| GPIO14 (UART2 TX)  | ->        | D3 (extra UART on SERCOM0, RX, PAD3)  |
-| GPIO13 (UART2 RX)  | <-        | D2 (extra UART on SERCOM0, TX, PAD2)  |
+| GPIO14 (UART2 TX)  | ->        | D7 (extra UART on SERCOM3, RX, PAD3)  |
+| GPIO13 (UART2 RX)  | <-        | D6 (extra UART on SERCOM3, TX, PAD2)  |
 | GND                | --        | GND                                   |
 
 Why these pins:
@@ -44,10 +44,11 @@ Why these pins:
   sketch does not use, so they are free. They are not strapping pins
   (GPIO0, 2, 12 and 15 are, so we avoid those). GPIO4 drives the flash LED and is also avoided.
 * **MKR**: `Serial1` (D13/D14) is taken by the MH-Z19, D0 by the flame sensor,
-  D11/D12 by I2C (BME280). The SAMD21 can create an extra UART on a free SERCOM.
-  SERCOM0 on D2 (PA10) / D3 (PA11) is not used by the MKR core.
-  If SERCOM0 *were* already in use, compilation fails with a duplicate
-  `SERCOM0_Handler` error, so a conflict cannot go unnoticed.
+  D11/D12 by I2C (BME280), D2/D3 by the sensor wiring, D4/D5 and SERCOM4 by the LoRa module.
+  The SAMD21 can create an extra UART on a free SERCOM: SERCOM3 on D6 (PA20) / D7 (PA21)
+  is not used by the MKR core. D6 also drives the on-board LED (it glows while idle; harmless).
+  If SERCOM3 *were* already in use, compilation fails with a duplicate
+  `SERCOM3_Handler` error, so a conflict cannot go unnoticed.
 
 ## Messages
 

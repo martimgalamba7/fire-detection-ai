@@ -121,7 +121,7 @@ add(
   H1("2. System Architecture & Topology"),
   link("GitHub Link – PlantUML Code", GH + "/tree/main/docs/design"),
   image("01-system-context.png", 400, 600),
-  caption("System context. The MKR WAN 1300 reads the sensors and, only after a gas anomaly, triggers the ESP32-CAM over UART (GPIO13/14 ↔ D2/D3, 115200 baud, 3.3 V). The camera runs a MobileNetV1 int8 model and answers with a text result; the MKR fuses it with the flame sensor and sends a 12-byte payload over LoRaWAN to The Things Network, the back end and the dashboard."),
+  caption("System context. The MKR WAN 1300 reads the sensors and, only after a gas anomaly, triggers the ESP32-CAM over UART (GPIO13/14 ↔ D6/D7, 115200 baud, 3.3 V). The camera runs a MobileNetV1 int8 model and answers with a text result; the MKR fuses it with the flame sensor and sends a 12-byte payload over LoRaWAN to The Things Network, the back end and the dashboard."),
 );
 
 add(
@@ -189,7 +189,7 @@ add(
     ["SEC5, SEC7, SEC8", "Timeout and fail-safe, 2 h heartbeat, checksum and Wi-Fi off", "Timeout, fail-safe, checksum: unit tests ✔; heartbeat in fusion_demo, on board open"],
   ], [2700, 3626, 2700], { fontSize: 17 }),
   gap(),
-  P("**Alignment with the other designs.** The dashboard wireframe shows a “Live Feed”, but the node sends no images; this area should show the AI label, confidence and votes. The 12-byte payload and the camera pins (D2/D3) still need to be agreed with the sensor-firmware and back-end owners."),
+  P("**Alignment with the other designs.** The dashboard wireframe shows a “Live Feed”, but the node sends no images; this area should show the AI label, confidence and votes. The 12-byte payload layout still needs to be agreed with the sensor-firmware and back-end owners."),
   P("**Sources.** D-Fire dataset, Venâncio et al. (2022), github.com/gaiasd/DFireDataset · Howard et al. (2017), MobileNets, arXiv:1704.04861 · Edge Impulse documentation, docs.edgeimpulse.com · Espressif esp32-camera · Arduino MKR WAN 1300 documentation.", { alignment: AlignmentType.LEFT }),
 );
 // ---------- document ----------
