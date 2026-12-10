@@ -33,11 +33,13 @@ Only a label, a confidence and a vote count leave the camera, never the image.
 | Model v2 (MobileNetV1 0.25, 96x96 RGB, int8) | ✅ trained, evaluated on the laptop |
 | Camera firmware with the real model | ✅ compiles for the ESP32-CAM (41% flash, 20% RAM) |
 | MKR fusion library | ✅ compiles for the MKR WAN 1300, 53 unit tests pass on the laptop |
-| Test on the real hardware, own camera images | ⏳ next step |
+| Test on the real boards (3 Dec 2026) | ✅ 3 frames + classification in 2.9 s; 6/6 fusion scenarios pass (gas and flame simulated) |
+| Own ESP32-CAM images, retrained model | ⏳ open |
+| Fusion library inside the device sketch, real gas thresholds | ⏳ open (together with the device team) |
 
 ### Model results
 
-Interim test set: 575 held-out D-Fire images. A test set with own ESP32-CAM images follows.
+Interim test set: 575 held-out D-Fire images. The model has not yet been measured on own ESP32-CAM images.
 
 | Version | Change | Accuracy | Hazard recall @0.70 | False alarms @0.70 |
 |---------|--------|----------|---------------------|--------------------|
@@ -55,7 +57,8 @@ alarms further. Details: [docs/model-card.md](docs/model-card.md).
 
 1. **Trigger (FR01).** The camera stays idle until the MKR sees a gas anomaly and sends `CAPTURE`.
 2. **Classify (FR02/FR03).** The camera takes 3 frames. Each frame is classified as `smoke`, `fire` or `normal`.
-   Fog, steam, dust, shadows, sky and clouds belong to `normal`; that is how false triggers are filtered.
+   `normal` holds the D-Fire images without fire or smoke, which include scenes that can be mistaken for them.
+   Own hard negatives (fog, steam, dust, shadows) are planned but not yet in the training data.
 3. **Confidence and vote (FR04/FR05).** A frame counts as a hazard when its smoke or fire score is ≥ 0.70.
    With at least 2 of 3 hazard frames, the camera answers `smoke` or `fire`.
 4. **Fusion (R11).** The MKR combines the answer with the gas and flame sensors:
@@ -167,14 +170,16 @@ In its serial monitor, `g` toggles a fake gas anomaly and `f` a fake flame.
 
 ### Secrets
 
-Wi-Fi passwords and API keys are never committed (requirement R24). Copy `secrets.example.h` to
-`secrets.h` and put the Edge Impulse key in `.env`. Both are in `.gitignore`.
+Wi-Fi passwords and API keys are never committed (requirement R24). For the collector sketch, copy
+`firmware/esp32cam_collector/secrets.example.h` to `secrets.h` in the same folder. Put the Edge Impulse key in
+`.env` in the repository root (`EI_API_KEY=...`). Both files are in `.gitignore`.
 
 ## Open points
 
+* Collect own ESP32-CAM images (including fog, steam and shadows), retrain, and use them as the final test set.
+* Integrate the fusion library into the device sketch with the real gas thresholds; test the LoRaWAN link once a gateway is available.
+* Measure the current of the camera in standby and during a capture.
 * Confirm the 12-byte LoRa payload layout with the sensor/LoRa team.
-* Collect own ESP32-CAM images, retrain, and use them as the final test set.
-* Measure inference time and current on the real board.
 
 ## Credits and license
 
