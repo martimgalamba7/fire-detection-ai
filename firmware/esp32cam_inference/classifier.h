@@ -82,7 +82,9 @@ static float scoreFor(const ei_impulse_result_t &r, const char *name) {
 
 inline ClassifyStatus classifyFrame(camera_fb_t *fb, FrameScores &out) {
   if (!rgbBuf)   rgbBuf   = (uint8_t *)ps_malloc(fb->width * fb->height * 3);
-  if (!modelBuf) modelBuf = (uint8_t *)ps_malloc(EI_CLASSIFIER_INPUT_WIDTH * EI_CLASSIFIER_INPUT_HEIGHT * 3);
+  // The crop step first writes the full centre crop (240x240) here and shrinks it in place,
+  // so this buffer must hold a whole frame, not only the 96x96 model input.
+  if (!modelBuf) modelBuf = (uint8_t *)ps_malloc(fb->width * fb->height * 3);
   if (!rgbBuf || !modelBuf) return CLASSIFY_DECODE_FAILED;
 
   // 1. JPEG -> RGB888
